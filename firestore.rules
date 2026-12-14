@@ -1,0 +1,203 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isVerifiedOwner(data) {
+      return data.ownerEmail is string &&
+             data.ownerEmail.size() > 0 &&
+             request.auth.token.email_verified == true &&
+             data.ownerEmail == request.auth.token.email;
+    }
+
+    // --- Domain Validation Helpers ---
+    function isValidProject(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.contractorName is string && data.contractorName.size() >= 1 && data.contractorName.size() <= 100 &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+             data.clientName is string && data.clientName.size() >= 2 && data.clientName.size() <= 100 &&
+             data.ownerEmail is string && data.ownerEmail.size() <= 120 &&
+             data.location is string && data.location.size() >= 1 && data.location.size() <= 160 &&
+             data.contractValue is int && data.contractValue >= 0 &&
+             data.overallProgress is int && data.overallProgress >= 0 && data.overallProgress <= 100 &&
+             data.plannedProgress is int && data.plannedProgress >= 0 && data.plannedProgress <= 100 &&
+             data.status in ['ACTIVE', 'DELAYED', 'COMPLETED'] &&
+             data.startDate is string && data.startDate.size() >= 1 && data.startDate.size() <= 30 &&
+             data.targetEndDate is string && data.targetEndDate.size() >= 1 && data.targetEndDate.size() <= 30 &&
+             data.dailyCount is int && data.dailyCount >= 0 &&
+             data.weeklyCount is int && data.weeklyCount >= 0 &&
+             data.monthlyCount is int && data.monthlyCount >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidReport(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.ownerEmail is string && data.ownerEmail.size() <= 120 &&
+             data.projectId is string && isValidId(data.projectId) &&
+             data.projectName is string && data.projectName.size() >= 2 && data.projectName.size() <= 120 &&
+             data.clientName is string && data.clientName.size() >= 2 && data.clientName.size() <= 100 &&
+             data.reportType in ['DAILY', 'WEEKLY', 'MONTHLY'] &&
+             data.periodLabel is string && data.periodLabel.size() >= 2 && data.periodLabel.size() <= 100 &&
+             data.reportDate is string && data.reportDate.size() >= 1 && data.reportDate.size() <= 30 &&
+             data.weather in ['CERAH', 'BERAWAN', 'HUJAN_RINGAN', 'HUJAN_DERAS', 'TIDAK_ADA'] &&
+             data.workerCount is int && data.workerCount >= 0 && data.workerCount <= 10000 &&
+             data.progressPercent is int && data.progressPercent >= 0 && data.progressPercent <= 100 &&
+             data.plannedPercent is int && data.plannedPercent >= 0 && data.plannedPercent <= 100 &&
+             data.costSpent is int && data.costSpent >= 0 &&
+             data.workSummary is string && data.workSummary.size() >= 2 && data.workSummary.size() <= 2000 &&
+             data.materialsNote is string && data.materialsNote.size() <= 1000 &&
+             data.issuesNote is string && data.issuesNote.size() <= 1000 &&
+             data.nextPlan is string && data.nextPlan.size() <= 1000 &&
+             data.safetyNote is string && data.safetyNote.size() <= 500 &&
+             data.status in ['DRAFT', 'SENT'] &&
+             (!('localPhotoUri' in data) || (data.localPhotoUri is string && data.localPhotoUri.size() <= 500)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // Collection Group rule for contractor's "Semua Laporan" feed
+    match /{path=**}/reports/{reportId} {
+      allow list: if isSignedIn() && (
+        resource.data.userId == request.auth.uid ||
+        isVerifiedOwner(resource.data)
+      );
+    }
+
+    // --- Projects Collection ---
+    match /projects/{projectId} {
+      allow get: if isSignedIn() && isValidId(projectId) && (
+        existing().userId == request.auth.uid ||
+        isVerifiedOwner(existing())
+      );
+
+      allow list: if isSignedIn() && (
+        resource.data.userId == request.auth.uid ||
+        isVerifiedOwner(resource.data)
+      );
+
+      allow create: if isSignedIn() &&
+                       isValidId(projectId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'contractorName', 'name', 'clientName', 'ownerEmail',
+                         'location', 'contractValue', 'overallProgress', 'plannedProgress',
+                         'status', 'startDate', 'targetEndDate',
+                         'dailyCount', 'weeklyCount', 'monthlyCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'contractorName', 'name', 'clientName', 'ownerEmail',
+                         'location', 'contractValue', 'overallProgress', 'plannedProgress',
+                         'status', 'startDate', 'targetEndDate',
+                         'dailyCount', 'weeklyCount', 'monthlyCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidProject(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(projectId) &&
+                       isValidProject(incoming()) &&
+                       existing().userId == request.auth.uid &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action 1: Edit project details
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'contractorName', 'name', 'clientName', 'ownerEmail', 'location',
+                           'contractValue', 'overallProgress', 'plannedProgress',
+                           'status', 'startDate', 'targetEndDate', 'updatedAt'
+                         ]) ||
+                         // Action 2: Sync report counts & progress after adding/updating/deleting report
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'overallProgress', 'plannedProgress', 'dailyCount', 'weeklyCount',
+                           'monthlyCount', 'status', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isSignedIn() &&
+                       isValidId(projectId) &&
+                       existing().userId == request.auth.uid;
+
+      // --- Reports Subcollection ---
+      match /reports/{reportId} {
+        allow get: if isSignedIn() && isValidId(projectId) && isValidId(reportId) && (
+          existing().userId == request.auth.uid ||
+          isVerifiedOwner(existing())
+        );
+
+        allow list: if isSignedIn() && (
+          resource.data.userId == request.auth.uid ||
+          isVerifiedOwner(resource.data)
+        );
+
+        allow create: if isSignedIn() &&
+                         isValidId(projectId) &&
+                         isValidId(reportId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().projectId == projectId &&
+                         incoming().keys().hasAll([
+                           'userId', 'ownerEmail', 'projectId', 'projectName', 'clientName',
+                           'reportType', 'periodLabel', 'reportDate', 'weather',
+                           'workerCount', 'progressPercent', 'plannedPercent', 'costSpent',
+                           'workSummary', 'materialsNote', 'issuesNote', 'nextPlan',
+                           'safetyNote', 'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'ownerEmail', 'projectId', 'projectName', 'clientName',
+                           'reportType', 'periodLabel', 'reportDate', 'weather',
+                           'workerCount', 'progressPercent', 'plannedPercent', 'costSpent',
+                           'workSummary', 'materialsNote', 'issuesNote', 'nextPlan',
+                           'safetyNote', 'status', 'localPhotoUri', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidReport(incoming()) &&
+                         exists(/databases/$(database)/documents/projects/$(projectId)) &&
+                         get(/databases/$(database)/documents/projects/$(projectId)).data.userId == request.auth.uid;
+
+        allow update: if isSignedIn() &&
+                         isValidId(projectId) &&
+                         isValidId(reportId) &&
+                         isValidReport(incoming()) &&
+                         existing().userId == request.auth.uid &&
+                         incoming().userId == existing().userId &&
+                         incoming().projectId == existing().projectId &&
+                         incoming().createdAt == existing().createdAt && (
+                           // Action 1: Edit DRAFT report (can also finalize to SENT)
+                           (existing().status == 'DRAFT' &&
+                            incoming().diff(existing()).affectedKeys().hasOnly([
+                              'periodLabel', 'reportDate', 'weather', 'workerCount',
+                              'progressPercent', 'plannedPercent', 'costSpent',
+                              'workSummary', 'materialsNote', 'issuesNote', 'nextPlan',
+                              'safetyNote', 'status', 'localPhotoUri', 'updatedAt'
+                            ])) ||
+                           // Action 2: Sync project metadata (ownerEmail, projectName, clientName) from parent project edit
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'ownerEmail', 'projectName', 'clientName', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isSignedIn() &&
+                         isValidId(projectId) &&
+                         isValidId(reportId) &&
+                         existing().userId == request.auth.uid;
+      }
+    }
+  }
+}

@@ -1,0 +1,234 @@
+{
+  "entities": {
+    "Project": {
+      "title": "Project",
+      "description": "Construction or renovation project managed by a contractor and optionally shared with an owner.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase UID of the contractor who owns this project."
+        },
+        "contractorName": {
+          "type": "string",
+          "description": "Display name or company name of the contractor."
+        },
+        "name": {
+          "type": "string",
+          "description": "Project title."
+        },
+        "clientName": {
+          "type": "string",
+          "description": "Project owner/client name."
+        },
+        "ownerEmail": {
+          "type": "string",
+          "description": "Optional verified Google email of the owner for live viewing."
+        },
+        "location": {
+          "type": "string",
+          "description": "Site location address or city."
+        },
+        "contractValue": {
+          "type": "integer",
+          "description": "Total contract budget in IDR."
+        },
+        "overallProgress": {
+          "type": "integer",
+          "description": "Actual cumulative progress percentage (0-100)."
+        },
+        "plannedProgress": {
+          "type": "integer",
+          "description": "Target planned progress percentage (0-100)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "DELAYED", "COMPLETED"],
+          "description": "Current execution status of the project."
+        },
+        "startDate": {
+          "type": "string",
+          "description": "Project start date string."
+        },
+        "targetEndDate": {
+          "type": "string",
+          "description": "Project target completion date string."
+        },
+        "dailyCount": {
+          "type": "integer",
+          "description": "Total daily reports logged."
+        },
+        "weeklyCount": {
+          "type": "integer",
+          "description": "Total weekly reports logged."
+        },
+        "monthlyCount": {
+          "type": "integer",
+          "description": "Total monthly reports logged."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "contractorName",
+        "name",
+        "clientName",
+        "ownerEmail",
+        "location",
+        "contractValue",
+        "overallProgress",
+        "plannedProgress",
+        "status",
+        "startDate",
+        "targetEndDate",
+        "dailyCount",
+        "weeklyCount",
+        "monthlyCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProjectReport": {
+      "title": "ProjectReport",
+      "description": "Daily, weekly, or monthly contractor progress report for an owner.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase UID of the contractor who authored the report."
+        },
+        "ownerEmail": {
+          "type": "string",
+          "description": "Denormalized owner email from the parent project."
+        },
+        "projectId": {
+          "type": "string",
+          "description": "Parent project document ID."
+        },
+        "projectName": {
+          "type": "string",
+          "description": "Snapshot of parent project name."
+        },
+        "clientName": {
+          "type": "string",
+          "description": "Snapshot of owner/client name."
+        },
+        "reportType": {
+          "type": "string",
+          "enum": ["DAILY", "WEEKLY", "MONTHLY"],
+          "description": "Cadence of the report."
+        },
+        "periodLabel": {
+          "type": "string",
+          "description": "Human-readable reporting period (e.g., Minggu ke-3, Desember 2026)."
+        },
+        "reportDate": {
+          "type": "string",
+          "description": "Report date string (e.g., 2026-12-14)."
+        },
+        "weather": {
+          "type": "string",
+          "enum": ["CERAH", "BERAWAN", "HUJAN_RINGAN", "HUJAN_DERAS", "TIDAK_ADA"],
+          "description": "Site weather condition."
+        },
+        "workerCount": {
+          "type": "integer",
+          "description": "Number of workers on site."
+        },
+        "progressPercent": {
+          "type": "integer",
+          "description": "Actual cumulative progress percentage (0-100)."
+        },
+        "plannedPercent": {
+          "type": "integer",
+          "description": "Target planned progress percentage (0-100)."
+        },
+        "costSpent": {
+          "type": "integer",
+          "description": "Expenditure during this reporting period in IDR."
+        },
+        "workSummary": {
+          "type": "string",
+          "description": "Summary of executed works and achievements."
+        },
+        "materialsNote": {
+          "type": "string",
+          "description": "Materials delivered, used, or stock status."
+        },
+        "issuesNote": {
+          "type": "string",
+          "description": "Field obstacles, weather delays, or mitigation steps."
+        },
+        "nextPlan": {
+          "type": "string",
+          "description": "Work plan for the next day/week/month."
+        },
+        "safetyNote": {
+          "type": "string",
+          "description": "K3 / site safety and quality control notes."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["DRAFT", "SENT"],
+          "description": "Whether the report is a draft or finalized/sent to owner."
+        },
+        "localPhotoUri": {
+          "type": "string",
+          "description": "Optional device photo URI selected via Photo Picker."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "ownerEmail",
+        "projectId",
+        "projectName",
+        "clientName",
+        "reportType",
+        "periodLabel",
+        "reportDate",
+        "weather",
+        "workerCount",
+        "progressPercent",
+        "plannedPercent",
+        "costSpent",
+        "workSummary",
+        "materialsNote",
+        "issuesNote",
+        "nextPlan",
+        "safetyNote",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Top-level contractor projects with per-owner access control."
+    },
+    "/projects/{projectId}/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ProjectReport" },
+      "description": "Daily, weekly, and monthly reports nested under each project."
+    }
+  }
+}

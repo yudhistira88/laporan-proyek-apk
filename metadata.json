@@ -1,0 +1,6 @@
+{
+  "name": "LaporPro",
+  "description": "Aplikasi pelaporan progres proyek harian, mingguan, dan bulanan untuk kontraktor ke owner secara sederhana, lengkap, dan siap pakai.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

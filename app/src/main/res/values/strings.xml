@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">LaporPro</string>
+    <string name="auth_tagline">Pelaporan Proyek Kontraktor ke Owner</string>
+    <string name="auth_subtitle">Catat progres harian, mingguan, dan bulanan lengkap dengan realisasi biaya, dokumentasi foto, serta ekspor PDF siap kirim ke Owner.</string>
+    <string name="sign_in_google">Masuk dengan Google</string>
+    <string name="signing_in">Menghubungkan akun…</string>
+    <string name="sign_out">Keluar</string>
+    <string name="tab_projects">Proyek</string>
+    <string name="tab_reports">Semua Laporan</string>
+    <string name="mode_contractor">Kontraktor</string>
+    <string name="mode_owner">Sebagai Owner</string>
+    <string name="new_project">Proyek Baru</string>
+    <string name="new_report">Buat Laporan</string>
+    <string name="share_owner">Bagikan ke Owner</string>
+    <string name="export_pdf">Ekspor PDF</string>
+    <string name="save_draft">Simpan Draf</string>
+    <string name="finalize_report">Tandai Terkirim</string>
+    <string name="empty_projects_title">Belum ada proyek</string>
+    <string name="empty_projects_desc">Tambahkan proyek konstruksi atau renovasi pertama Anda untuk mulai membuat laporan ke Owner.</string>
+    <string name="empty_reports_title">Belum ada laporan</string>
+    <string name="empty_reports_desc">Buat laporan harian, mingguan, atau bulanan agar Owner selalu mengetahui progres lapangan.</string>
+</resources>
